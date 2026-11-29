@@ -108,3 +108,21 @@ describe("pages are cached by their path (TEC-02)", () => {
     expect((await rendered("/en~cGFnZT0y/guides")).to).toBe("/ar/en~cGFnZT0y/guides");
   });
 });
+
+describe("plain http (TEC-03)", () => {
+  it("goes to https on the bare domain in one hop, path and query kept", async () => {
+    for (const host of ["goldgram.eg", "www.goldgram.eg"]) {
+      const response = await call("/en/shop?page=2", { host, "cf-visitor": '{"scheme":"http"}' });
+      expect(response.status, host).toBe(308);
+      expect(response.headers.get("location"), host).toBe("https://goldgram.eg/en/shop?page=2");
+    }
+    const viaProto = await call("/", { host: "goldgram.eg", "x-forwarded-proto": "http" });
+    expect(viaProto.headers.get("location")).toBe("https://goldgram.eg/");
+  });
+
+  it("leaves https, unknown schemes and other hosts alone", async () => {
+    expect((await call("/en", { host: "goldgram.eg", "cf-visitor": '{"scheme":"https"}', "x-forwarded-proto": "http" })).status).not.toBe(308);
+    expect((await call("/en", { host: "goldgram.eg" })).status).not.toBe(308);
+    expect((await call("/en", { host: "localhost:3100", "x-forwarded-proto": "http" })).status).not.toBe(308);
+  });
+});

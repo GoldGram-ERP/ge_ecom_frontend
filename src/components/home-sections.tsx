@@ -28,7 +28,7 @@ export function ArticleCards({ articles, locale, t }: { articles: Article[]; loc
         return (
           <Link className="art-card" key={a.id} href={localePath(locale, guidePath(a))}>
             {photo ? (
-              <Image className="art-img" src={articleImage(a, photo)} alt="" width={400} height={225} sizes="(max-width: 900px) 100vw, 280px" loading="lazy" />
+              <Image className="art-img" src={articleImage(a, photo)} alt={articleTitle(a, locale)} width={400} height={225} sizes="(max-width: 900px) 100vw, 280px" loading="lazy" />
             ) : null}
             <time dateTime={a.publishedAt}>{cairoDate(a.publishedAt, locale)}</time>
             <h3>{articleTitle(a, locale)}</h3>

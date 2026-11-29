@@ -50,7 +50,7 @@ export const ICONS = {
 export function Brand({ locale }: { locale: Locale }) {
   return (
     <Link className="brand" href={localePath(locale, ``)}>
-      <Image src="/logo.png" alt="" width={121} height={72} priority />
+      <Image src="/logo.png" alt="GoldGram" width={121} height={72} priority />
       <span>GoldGram</span>
     </Link>
   );
@@ -258,7 +258,7 @@ export async function Footer({ t, locale }: { t: Dict; locale: Locale }) {
           </div>
           {columns.map((column) => (
             <nav className="sf-col" key={column.title} aria-label={column.title}>
-              <h2>{column.title}</h2>
+              <p className="sf-title">{column.title}</p>
               <ul>
                 {column.links.map(([label, href, external]) => (
                   <li key={href + label}>
@@ -277,7 +277,7 @@ export async function Footer({ t, locale }: { t: Dict; locale: Locale }) {
         </div>
         {weights.length > 0 && (
         <nav className="sf-col sf-weights" aria-label={t.footer.weights}>
-          <h2>{t.footer.weights}</h2>
+          <p className="sf-title">{t.footer.weights}</p>
           <ul>
             {weights.map((w) => (
               <li key={w.slug}>

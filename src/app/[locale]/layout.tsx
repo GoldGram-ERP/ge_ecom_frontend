@@ -50,6 +50,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       <body>
         {/* The data layer and the Consent Mode defaults, before any custom code, Tag Manager or push (R1, section 10). */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS }} />
+        {/* Without JavaScript the scroll-in sections are shown as they are (PRF-03). */}
+        <noscript>
+          <style>{"[data-reveal]{opacity:1!important;transform:none!important}"}</style>
+        </noscript>
         {/* The site-wide custom code (DSH-13, set by a super admin only), then Tag Manager's no-JS frame. */}
         {seo?.headCode ? <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: seo.headCode }} /> : null}
         {seo?.bodyStartCode ? <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: seo.bodyStartCode }} /> : null}

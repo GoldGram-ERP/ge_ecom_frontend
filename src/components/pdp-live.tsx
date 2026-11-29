@@ -112,7 +112,7 @@ export function PdpRelated({ related }: { related: Product[] }) {
         <Link className="pdp-card" href={`${shop}/${other.slug}`} key={other.id} onClick={() => selectItem(other, LISTS.pdpOtherWeights, index)}>
           <div className="pdp-card-art">
             {other.imageIds[0] ? (
-              <Image src={productImage(other, other.imageIds[0])} alt="" width={240} height={240} sizes="(max-width: 900px) 45vw, 210px" loading="lazy" />
+              <Image src={productImage(other, other.imageIds[0])} alt={productName(other, locale)} width={240} height={240} sizes="(max-width: 900px) 45vw, 210px" loading="lazy" />
             ) : (
               <MiniArt category={other.category} />
             )}

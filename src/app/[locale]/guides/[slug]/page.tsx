@@ -6,7 +6,8 @@ import { cache } from "react";
 import { SiteHeader } from "@/components/header-client";
 import { articleBody, articleTitle, guidePath } from "@/components/home-sections";
 import { EntryFaq, EntryHeadCode, entryH1, JsonLd } from "@/components/seo-blocks";
-import { hasLocale } from "@/i18n";
+import { fmt, hasLocale } from "@/i18n";
+import { withHeadingIds } from "@/lib/toc";
 import { cairoDate } from "@/lib/format";
 import { articleBodyHtml, articleImage } from "@/lib/images";
 import { SITE_URL, absoluteUrl, breadcrumbList, routeParams, siteImage } from "@/lib/seo";
@@ -64,6 +65,8 @@ export default async function GuidePage({ params }: PageProps<"/[locale]/guides/
   const [t, entry, business] = await Promise.all([getTexts(locale), getSeoEntry("guide", key), getBusiness()]);
   const title = articleTitle(article, locale);
   const brand = { "@type": "Organization", name: business.siteName[locale], url: SITE_URL };
+  // NAV-04: a table of contents from the body's h2 headings, a byline, and links on to the main pages.
+  const body = withHeadingIds(articleBodyHtml(articleBody(article, locale), article));
 
   return (
     <div className="page buy-page">
@@ -96,10 +99,34 @@ export default async function GuidePage({ params }: PageProps<"/[locale]/guides/
           <article className="art-body" style={{ paddingTop: "var(--s8)" }}>
             <Link href={localePath(locale, `/guides`)}>{t.articles.back}</Link>
             <h1>{entryH1(entry, locale, title)}</h1>
-            <time dateTime={article.publishedAt}>{cairoDate(article.publishedAt, locale)}</time>
+            <p className="art-byline">
+              {fmt(t.articles.by, { name: business.siteName[locale] })} · <time dateTime={article.publishedAt}>{cairoDate(article.publishedAt, locale)}</time>
+            </p>
+            {body.headings.length >= 2 ? (
+              <nav className="art-toc" aria-label={t.articles.toc}>
+                <p className="art-toc-title">{t.articles.toc}</p>
+                <ol>
+                  {body.headings.map((h) => (
+                    <li key={h.id}>
+                      <a href={`#${h.id}`}>{h.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null}
             {/* Images live inline inside the body; no separate gallery, so nothing shows twice. */}
             {/* Body is sanitized on the server (fixed tag/style allowlist); safe to render. */}
-            <div className="art-html" dangerouslySetInnerHTML={{ __html: articleBodyHtml(articleBody(article, locale), article) }} />
+            <div className="art-html" dangerouslySetInnerHTML={{ __html: body.html }} />
+            <nav className="art-related" aria-label={t.articles.related}>
+              <h2>{t.articles.related}</h2>
+              <ul>
+                {t.articles.links.map(([label, path]) => (
+                  <li key={path}>
+                    <Link href={localePath(locale, path)}>{label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </article>
           <EntryFaq entry={entry} locale={locale} title={t.pages.faqTitle} />
         </div>

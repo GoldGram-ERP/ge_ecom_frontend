@@ -117,7 +117,8 @@ export function Option({ value, id, children }: { value: string; id: string; chi
 /**
  * A section, article or div that fades up as it scrolls into view, once. It renders the element
  * itself (`as`), so the page's CSS selectors keep matching and a Server Component can use it.
- * With "reduce motion" switched on it is simply there.
+ * With "reduce motion" switched on it is simply there. Without JavaScript the layout's <noscript>
+ * style shows every [data-reveal] at once, so no text is ever hidden (PRF-03).
  */
 export function Reveal({
   as = "div",
@@ -137,6 +138,7 @@ export function Reveal({
   const Tag = motion[as];
   return (
     <Tag
+      data-reveal=""
       initial={still ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}

@@ -36,7 +36,7 @@ export function ProductGallery({ imageIds, srcs, name, alts }: { imageIds: numbe
               onPointerDown={() => setShown(imageId)}
               onClick={() => setShown(imageId)}
             >
-              <Image src={src(imageId)} alt="" width={120} height={120} sizes="76px" loading="lazy" />
+              <Image src={src(imageId)} alt={alts?.[index] ?? name} width={120} height={120} sizes="76px" loading="lazy" />
             </Button>
           ))}
         </div>

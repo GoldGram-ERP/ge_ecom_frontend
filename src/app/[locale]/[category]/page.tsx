@@ -8,7 +8,7 @@ import { type Dict, fmt, hasLocale, type Locale, localePath } from "@/i18n";
 import { categoryList } from "@/lib/analytics";
 import { pounds, productName } from "@/lib/format";
 import { isSilver } from "@/lib/kinds";
-import { itemListJsonLd, routeParams } from "@/lib/seo";
+import { breadcrumbList, itemListJsonLd, routeParams } from "@/lib/seo";
 import { getSeoEntry, getWeightList, isBar, priceVars, type Weight } from "@/lib/seo-data";
 import { seoMetadata } from "@/lib/seo-page";
 import { getPricesOrNull, getProducts } from "@/lib/server-api";
@@ -99,14 +99,33 @@ export default async function CategoryPage({ params }: PageProps<"/[locale]/[cat
   // category its pieces are in (whichever of its slugs that is), else an empty filter.
   const initial = mergeBars(products)[0]?.category ?? (slugs[0] === SILVER ? "silver" : slugs[0]);
 
+  // The visible trail and its BreadcrumbList (NAV-02): Home › Shop › this category.
+  const trail = [
+    { name: t.pdp.home, path: "/", locale },
+    { name: t.nav.shop, path: "/shop", locale },
+    { name: entry?.breadcrumbLabel?.[locale] || name, path: `/${category}`, locale },
+  ];
+
   return (
     <div className="page buy-page">
-      <JsonLd data={products.length ? itemListJsonLd(locale, products.map((p) => ({ name: productName(p, locale), path: `/shop/${p.slug}` }))) : null} />
+      <JsonLd
+        data={[
+          breadcrumbList(trail),
+          ...(products.length ? [itemListJsonLd(locale, products.map((p) => ({ name: productName(p, locale), path: `/shop/${p.slug}` })))] : []),
+        ]}
+      />
       <EntryHeadCode entry={entry} />
       <SiteHeader />
       <div className="band-off">
         <div className="wrap">
-          <section style={{ paddingTop: "var(--s8)" }}>
+          <nav className="pr-crumb" aria-label={t.pdp.breadcrumb}>
+            <Link href={localePath(locale, "")}>{trail[0].name}</Link>
+            <span aria-hidden="true">›</span>
+            <Link href={localePath(locale, "/shop")}>{trail[1].name}</Link>
+            <span aria-hidden="true">›</span>
+            <span aria-current="page">{trail[2].name}</span>
+          </nav>
+          <section style={{ paddingTop: "var(--s4)" }}>
             <ShopGrid
               products={all}
               initial={initial}

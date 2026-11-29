@@ -90,10 +90,24 @@ function toImages(request: NextRequest) {
   return forward(request, new Headers(request.headers), "/api/images" + request.nextUrl.pathname.slice("/images".length));
 }
 
+/** Whether Cloudflare received this request over plain http. */
+export function cameOverHttp(headers: Headers): boolean {
+  const visitor = headers.get("cf-visitor");
+  if (visitor) return /"scheme"\s*:\s*"http"/.test(visitor);
+  return headers.get("x-forwarded-proto")?.split(",")[0].trim().toLowerCase() === "http";
+}
+
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname, search } = request.nextUrl;
+  // http is never served (TEC-03): one hop to https on the bare domain. Only when Cloudflare says the
+  // visitor came over http (cf-visitor / x-forwarded-proto); with neither header nothing changes, so
+  // a local or test host can never loop.
+  const host = request.headers.get("host")?.toLowerCase();
+  if ((host === "goldgram.eg" || host === "www.goldgram.eg") && cameOverHttp(request.headers)) {
+    return NextResponse.redirect(`https://goldgram.eg${pathname}${search}`, 308);
+  }
   // www is an alias: one permanent hop to the bare domain, path and query kept (Vercel did this at its edge).
-  if (request.headers.get("host")?.toLowerCase() === "www.goldgram.eg") {
+  if (host === "www.goldgram.eg") {
     return NextResponse.redirect(`https://goldgram.eg${pathname}${search}`, 308);
   }
   if (pathname === "/api" || pathname.startsWith("/api/")) return toApi(request);

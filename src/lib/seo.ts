@@ -138,6 +138,9 @@ export function utilityMetadata(p: { locale: Locale; path: string; query: string
 
 export type L = { ar: string; en: string };
 
+/** The share picture (1200 x 630) of a page with no picture of its own while the dashboard has none (SOC-01). */
+export const DEFAULT_OG_IMAGE = "/og-default.png";
+
 /** A picture address from the dashboard, absolute: an uploaded one is a path on this site (`/images/site/...`). */
 export const siteImage = (url: string): string => (url.startsWith("/") ? SITE_URL + url : url);
 

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { productImage } from "@/lib/images";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { MiniArt } from "@/components/chrome";
 import { GoldCalculator } from "@/components/GoldCalculator";
 import { FaqList } from "@/components/home-client";
@@ -28,6 +28,20 @@ function picks(products: Product[]): Product[] {
   const bar = (grams: number) => sold.find((p) => p.karat === 24 && p.weightGrams === grams && p.category !== "coin" && !isWearable(p.category));
   const pound = sold.find((p) => p.category === "coin" && p.weightGrams === 8);
   return [bar(1), bar(5), bar(10), pound].filter((p): p is Product => Boolean(p));
+}
+
+/** Prices older than a day count as stale (PG-02). */
+const STALE_MS = 24 * 60 * 60 * 1000;
+
+/** The last point of each Cairo day, newest first. */
+function dailyLast(points: PriceHistory["points"]): PriceHistory["points"] {
+  const byDay = new Map<string, PriceHistory["points"][number]>();
+  for (const point of points) {
+    if (point.buyPiastres <= 0) continue;
+    const day = new Date(point.at).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" });
+    byDay.set(day, point);
+  }
+  return [...byDay.values()].reverse();
 }
 
 export function GoldPricesView({
@@ -62,11 +76,19 @@ export function GoldPricesView({
   const k21 = prices?.karats.find((k) => k.karat === 21) ?? prices?.karats[0];
   const ounce = prices?.units.find((u) => u.unit === "ounce");
   const today = (pct: number) => changeLine(pct, locale, "");
+  // PG-02: prices not published for a day are stale. The board's "today" change is then 0%, so the
+  // change shown is against the last publish before the current one (every karat moves with the 21K
+  // master, so one percentage serves them all), and the page says how old the prices are.
+  const publishedAt = prices ? new Date(prices.updatedAt) : null;
+  const [now] = useState(() => Date.now());
+  const stale = publishedAt !== null && now - publishedAt.getTime() > STALE_MS;
+  const goldSince = stale && prices ? changeToday(history.points, prices.master.buyPiastres, publishedAt) : null;
+  const pctOf = (pct: number) => (stale ? (goldSince ?? 0) : pct);
   // The board carries no silver percentage; compute it as the backend does for gold.
-  const silverPct = prices ? changeToday(silverHistory.points, prices.silver.buyPiastres) : null;
+  const silverPct = prices ? changeToday(silverHistory.points, prices.silver.buyPiastres, stale ? publishedAt! : undefined) : null;
   const silver = silverPct === null ? null : today(silverPct);
   // Units are priced from a karat, so they move with it: the ounce with 24K, the pound with 21K.
-  const unitChange = (unit: "ounce" | "pound") => (unit === "ounce" ? (k24?.changePct ?? 0) : (k21?.changePct ?? 0));
+  const unitChange = (unit: "ounce" | "pound") => pctOf(unit === "ounce" ? (k24?.changePct ?? 0) : (k21?.changePct ?? 0));
   const unitName = (u: Prices["units"][number]) => `${u.unit === "ounce" ? t.board.ounce : t.board.pound} · ${fmt(t.board.unitWeight, { w: weightText(u.weightGrams) })}`;
   const toBuy = picks(products);
   useListView(LISTS.pricesBars, toBuy);
@@ -95,6 +117,7 @@ export function GoldPricesView({
             <span className="live" />
             {fmt(t.prices.updated, { time: cairoTime(prices.updatedAt), date: cairoDate(prices.updatedAt, locale) })}
           </p>
+          {stale ? <p className="pr-note pr-stale" role="note">{fmt(t.prices.staleNote, { date: cairoDate(prices.updatedAt, locale) })}</p> : null}
           {intro}
         </section>
 
@@ -107,12 +130,12 @@ export function GoldPricesView({
                   <th scope="col">{t.board.perGram}</th>
                   <th scope="col">{t.prices.colBuy}</th>
                   <th scope="col">{t.prices.colSell}</th>
-                  <th scope="col">{t.prices.colToday}</th>
+                  <th scope="col">{stale ? t.prices.colSince : t.prices.colToday}</th>
                 </tr>
               </thead>
               <tbody>
                 {prices.karats.map((k) => {
-                  const change = today(k.changePct);
+                  const change = today(pctOf(k.changePct));
                   return (
                     <tr key={k.karat}>
                       <th scope="row">{karatLabel(k.karat, t)}</th>
@@ -164,7 +187,7 @@ export function GoldPricesView({
                   <span>{t.board.sell}</span>
                   <em>{pounds(ounce.sellPiastres)}</em>
                 </div>
-                <span className={`pr-chg${today(k24.changePct).down ? " down" : ""}`}>{changeLine(k24.changePct, locale, t.board.todayWord).text}</span>
+                <span className={`pr-chg${today(pctOf(k24.changePct)).down ? " down" : ""}`}>{changeLine(pctOf(k24.changePct), locale, stale ? "" : t.board.todayWord).text}</span>
                 <p className="pr-ounce-note">{t.prices.ounceNote}</p>
               </article>
             ) : null}
@@ -174,10 +197,35 @@ export function GoldPricesView({
 
         <section className="pr-sec">
           <h2>{t.prices.movementTitle}</h2>
-          <p className="pr-move">
-            {rich(t.prices.movementLine, { c21: today(k21.changePct).text, c24: today(k24.changePct).text })}
-          </p>
+          {/* "Today" moved: only said when today's prices are published (PG-02). */}
+          {stale ? null : (
+            <p className="pr-move">
+              {rich(t.prices.movementLine, { c21: today(k21.changePct).text, c24: today(k24.changePct).text })}
+            </p>
+          )}
           <PriceChart metal="gold" initial={history} initialDays={30} initialPrices={prices} />
+          {/* The chart's numbers as a table, for readers and search engines (PG-02): the last price of each day. */}
+          {history.points.length > 0 ? (
+            <details className="pr-history">
+              <summary>{t.prices.historyTable}</summary>
+              <table className="pr-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.prices.historyDay}</th>
+                    <th scope="col">{t.prices.historyBuy}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dailyLast(history.points).map((point) => (
+                    <tr key={point.at}>
+                      <th scope="row">{cairoDate(point.at, locale)}</th>
+                      <td>{poundsParts(point.buyPiastres).full}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ) : null}
         </section>
 
         {weights.length > 0 ? (
@@ -218,7 +266,7 @@ export function GoldPricesView({
                   <Link className="pr-pick" href={localePath(locale, `/shop/${p.slug}`)} key={p.id} onClick={() => selectItem(p, LISTS.pricesBars, index)}>
                     {photo ? (
                       <span className="pr-pick-art">
-                        <Image src={productImage(p, photo)} alt="" width={160} height={160} sizes="(max-width: 900px) 45vw, 210px" loading="lazy" />
+                        <Image src={productImage(p, photo)} alt={productName(p, locale)} width={160} height={160} sizes="(max-width: 900px) 45vw, 210px" loading="lazy" />
                       </span>
                     ) : (
                       <MiniArt category={p.category} className="pr-pick-art" />

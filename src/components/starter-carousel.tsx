@@ -26,7 +26,7 @@ export function StarterCarousel({ products: rendered, locale, t, label }: { prod
             <Link className="pc-link" href={localePath(locale, `/shop/${p.slug}`)} onClick={() => selectItem(p, LISTS.homePicks, index)}>
               {photo ? (
                 <div className="pc-frame">
-                  <Image className="pc-photo" src={productImage(p, photo)} alt="" width={328} height={328} sizes="210px" loading="lazy" />
+                  <Image className="pc-photo" src={productImage(p, photo)} alt={productName(p, locale)} width={328} height={328} sizes="210px" loading="lazy" />
                 </div>
               ) : (
                 <div className="niche">
