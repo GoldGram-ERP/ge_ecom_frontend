@@ -3,6 +3,7 @@ import { getDictionary } from "@/i18n";
 import { ar } from "@/i18n/ar";
 import { en } from "@/i18n/en";
 import {
+  changeToday,
   cairoDate, cairoTime, changeParts, deadlineText, durationText, pounds, poundsParts, productPurity, productShortName, productSub, shortWeight, weightLabel,
 } from "./format";
 
@@ -94,5 +95,19 @@ describe("dictionaries", () => {
       return out;
     };
     expect(holes(ar, "", {})).toEqual(holes(en, "", {}));
+  });
+});
+
+describe("change since the previous publish (PG-02)", () => {
+  // The live board on 29 Nov 2026: last published 16 Nov, the publish before it on 12 Nov.
+  const points = [
+    { at: "2026-11-11T15:06:37.868Z", buyPiastres: 613000 },
+    { at: "2026-11-12T12:12:14.503Z", buyPiastres: 600500 },
+    { at: "2026-11-16T10:39:31.179Z", buyPiastres: 594000 },
+    { at: "2026-11-29T20:30:12.037Z", buyPiastres: 594000 },
+  ];
+  it("compares the current publish with the last one before its day, not with today", () => {
+    expect(changeToday(points, 594000, new Date("2026-11-16T10:39:45.165Z"))).toBe(-1.08);
+    expect(changeToday(points, 594000, new Date("2026-11-30T09:00:00Z"))).toBe(0);
   });
 });

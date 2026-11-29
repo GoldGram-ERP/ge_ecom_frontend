@@ -424,7 +424,7 @@ body.is-guest .guest-bar{ display:flex; align-items:center; gap:var(--s3); flex-
 .sf-brand dd{ margin:0; }
 .sf-brand dd a{ color:#fff; text-decoration:none; font-family:var(--font-num); }
 .sf-brand dd a:hover{ color:var(--gold-l); }
-.sf-col h2{ font-family:var(--font-heading); font-size:16px; font-weight:400; color:var(--gold-l); margin:0 0 var(--s3); }
+.sf-col h2, .sf-col .sf-title{ font-family:var(--font-heading); font-size:16px; font-weight:400; color:var(--gold-l); margin:0 0 var(--s3); }
 .sf-col ul{ list-style:none; margin:0; padding:0; display:grid; gap:10px; }
 .sf-col a{ color:#C9D2E0; text-decoration:none; font-size:13.5px; transition:color .15s ease; }
 .sf-col a:hover{ color:var(--gold-l); }
@@ -836,6 +836,9 @@ html[lang|="ar"] .pr-table thead th{ font-size:12.5px; letter-spacing:0; }
 .pr-crumb a{ min-height:44px; display:inline-flex; align-items:center; transition:color .16s ease; }
 .pr-crumb a:hover{ color:var(--navy-deep); }
 .pr-crumb [aria-current]{ color:var(--navy-deep); }
+.pr-history{ margin-top:var(--s4); }
+.pr-history summary{ cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--navy-deep); font-weight:600; }
+.pr-stale{ color:var(--gold-d); }
 .pr-crumb + .pr-head{ padding-top:var(--s2); }
 .pr-head .pr-summary{ font-size:16px; line-height:1.7; color:var(--ink); max-width:62ch; }
 .pr-summary b{ font:600 1.06em var(--font-num); color:var(--navy-deep); white-space:nowrap; }
@@ -953,6 +956,15 @@ html[lang|="ar"] .pr-main h2,html[lang|="ar"] .pr-calc h2{ letter-spacing:0; }
 .art-more{ margin-top:var(--s2); font-size:12.5px; font-weight:600; color:var(--navy-deep); text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:3px; }
 .art-body p{ max-width:68ch; line-height:1.8; margin:var(--s3) 0 0 0; }
 .art-body .art-img{ margin-top:var(--s3); max-width:680px; }
+.art-body .art-byline{ color:var(--muted); font-size:14px; }
+.art-toc{ margin-top:var(--s4); padding:var(--s3) var(--s4); border:1px solid var(--line); border-radius:12px; max-width:68ch; }
+.art-body .art-toc-title{ margin:0; font-weight:600; }
+.art-toc ol{ margin:var(--s2) 0 0; padding-inline-start:1.2em; line-height:1.9; }
+.art-toc a, .art-related a{ color:var(--gold-d); }
+.art-related{ margin-top:var(--s6); }
+.art-related ul{ display:flex; flex-wrap:wrap; gap:var(--s2) var(--s4); list-style:none; padding:0; margin:var(--s2) 0 0; }
+.art-related a{ min-height:44px; display:inline-flex; align-items:center; }
+.art-html h2[id]{ scroll-margin-top:130px; }
 @media (max-width:900px){ .art-grid{ grid-template-columns:1fr; } }
 
 /* home: horizontal why panels, feature cards, brands, how to buy, sell call */

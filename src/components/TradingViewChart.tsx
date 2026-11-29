@@ -27,10 +27,34 @@ export function TradingViewChart({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [interval, setTf] = useState<Interval>("D");
+  // PRF-01: TradingView's script and frame are heavy, so they load only once the page itself has
+  // loaded and the chart is near the screen; the first paint and LCP never wait for them.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    let seen = false;
+    let loaded = document.readyState === "complete";
+    const go = () => { if (seen && loaded) setReady(true); };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen = true;
+      observer.disconnect();
+      go();
+    }, { rootMargin: "200px" });
+    observer.observe(el);
+    const onLoad = () => { loaded = true; go(); };
+    if (!loaded) window.addEventListener("load", onLoad, { once: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("load", onLoad);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !ready) return;
     const widget = document.createElement("div");
     widget.className = "tradingview-widget-container__widget";
     widget.style.height = "100%";
@@ -58,7 +82,7 @@ export function TradingViewChart({
     });
     el.replaceChildren(widget, script);
     return () => el.replaceChildren();
-  }, [interval, locale]);
+  }, [interval, locale, ready]);
 
   return (
     <div className="sc-tv">

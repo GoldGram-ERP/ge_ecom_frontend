@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { routeParams } from "@/lib/seo";
+import { breadcrumbList, itemListJsonLd, routeParams } from "@/lib/seo";
+import { JsonLd } from "@/components/seo-blocks";
 import { localePath } from "@/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,6 +36,16 @@ export default async function BrandsPage({ params }: PageProps<"/[locale]/brands
 
   return (
     <div className="page buy-page">
+      {/* The brands as a list, and the trail (PG-10). */}
+      <JsonLd
+        data={[
+          breadcrumbList([
+            { name: t.pdp.home, path: "/", locale },
+            { name: t.brands.title, path: "/brands", locale },
+          ]),
+          itemListJsonLd(locale, [...brands.values()].map((b) => ({ name: b.name, path: `/brands/${b.slug}` }))),
+        ]}
+      />
       <SiteHeader />
       <div className="band-off">
         <div className="wrap">

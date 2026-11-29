@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { Locale } from "@/i18n";
-import { pageMetadata, type PageSeoInput, utilityMetadata } from "./seo";
+import { DEFAULT_OG_IMAGE, pageMetadata, type PageSeoInput, utilityMetadata } from "./seo";
 import { getBusiness, getSeoEntry, getTemplates } from "./seo-data";
 
 // Page-level SEO. Public pages take their canonical query from params (routeParams), so their HTML
@@ -24,7 +24,7 @@ export async function seoMetadata(input: SeoPageInput): Promise<Metadata> {
     entry,
     templates,
     siteName: business.siteName[input.locale],
-    defaultImage: business.defaultOgImageUrl || undefined,
+    defaultImage: business.defaultOgImageUrl || DEFAULT_OG_IMAGE,
   });
 }
 

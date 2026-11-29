@@ -12,12 +12,12 @@ import { PdpPrice } from "@/components/PdpPrice";
 import { ProductBuy } from "@/components/ProductBuy";
 import { ProductGallery } from "@/components/ProductGallery";
 import { ProductTabs } from "@/components/ProductTabs";
-import { fmt, hasLocale } from "@/i18n";
+import { type Dict, fmt, hasLocale } from "@/i18n";
 import { artClass, artStyle, buybackPiastres, karatLabel, pounds, poundsParts, productName, productPurity, productSub, weightLabel, weightText } from "@/lib/format";
 import { productImage } from "@/lib/images";
 import { descriptionText, isHtmlDescription } from "@/lib/description";
 import { SITE_URL, absoluteUrl, breadcrumbList, jsonLd, productJsonLd, routeParams } from "@/lib/seo";
-import { cairoToday, egp, getBusiness, getSeoEntry, priceVars } from "@/lib/seo-data";
+import { cairoToday, egp, getBusiness, getSeoEntry, getWeightList, isBar, priceVars } from "@/lib/seo-data";
 import { seoMetadata } from "@/lib/seo-page";
 import { filterPath } from "@/lib/shop-links";
 import type { Product } from "@/lib/types";
@@ -95,6 +95,13 @@ function altOf(p: Product, imageId: number | undefined, locale: "ar" | "en", ind
 
 const money = (piastres: number) => poundsParts(piastres).full;
 
+/** Gold fineness in parts per thousand: 24K bars 999.9, then 999, 916, 875 and 750. */
+const FINENESS: Record<number, string> = { 24: "999", 22: "916", 21: "875", 18: "750" };
+function finenessOf(p: Product, t: Dict): string {
+  const purity = productPurity(p, t);
+  return purity === "999.9" || purity === t.product.mounted ? purity : (FINENESS[p.karat] ?? purity);
+}
+
 export default async function ProductPage({ params }: PageProps<"/[locale]/shop/[id]">) {
   const { locale, id } = await routeParams(params);
   if (!hasLocale(locale)) notFound();
@@ -113,13 +120,18 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/shop/
   const shop = localePath(locale, `/shop`);
   const buyback = buybackPiastres(p, prices);
   const kindPath = filterPath(p.category);
+  // A bar's trail has its weight page as a step too (NAV-02): Bars / 10 grams / the bar.
+  const weight = isBar(p) ? (await getWeightList(await getProducts())).find((w) => w.grams === p.weightGrams) : undefined;
 
   const specs: [string, string][] = [
     ...(kind ? ([[t.pdp.specType, kind]] as [string, string][]) : []),
     ...(maker ? ([[t.pdp.specMaker, maker]] as [string, string][]) : []),
     [t.pdp.specWeight, weightLabel(p.weightGrams, t)],
     [t.pdp.specKarat, silver ? "999" : karatLabel(p.karat, t)],
-    [t.pdp.specPurity, productPurity(p, t)],
+    // Fineness as parts per thousand, apart from the karat row (PG-08); a mounted piece says so.
+    [t.pdp.specPurity, silver ? "999" : finenessOf(p, t)],
+    [t.pdp.specMakingPerGram, `${money(Math.round(p.laborPiastres / p.weightGrams))} ${t.product.egp}`],
+    ...(p.cashback ? ([[t.weight.cashback, `${money(p.cashback.withPackagingPiastres)} ${t.product.egp}`]] as [string, string][]) : []),
     [t.pdp.specPackaging, t.pdp.specPackagingValue],
   ];
 
@@ -151,6 +163,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/shop/
               { name: t.pdp.home, path: "/", locale },
               { name: t.nav.shop, path: "/shop", locale },
               ...(kind ? [{ name: kind, path: kindPath, locale }] : []),
+              ...(weight ? [{ name: weight.label[locale], path: `/gold-bars/${weight.slug}`, locale }] : []),
               { name: entry?.breadcrumbLabel?.[locale] || name, path: `/shop/${p.slug}`, locale },
             ]),
           ]),
@@ -170,6 +183,12 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/shop/
               <>
                 <span aria-hidden="true">/</span>
                 <Link href={localePath(locale, kindPath)}>{kind}</Link>
+              </>
+            ) : null}
+            {weight ? (
+              <>
+                <span aria-hidden="true">/</span>
+                <Link href={localePath(locale, `/gold-bars/${weight.slug}`)}>{weight.label[locale]}</Link>
               </>
             ) : null}
             <span aria-hidden="true">/</span>
@@ -224,7 +243,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/shop/
                 panel: (
                   <div className="pdp-details">
                     <div>
-                      <h2>{t.pdp.about}</h2>
+                      <h2>{fmt(t.pdp.aboutOf, { name })}</h2>
                       {/* The dashboard's editor saves HTML, cleaned by the server; older descriptions are plain text. */}
                       {isHtmlDescription(description) ? (
                         <div className="art-html pdp-rich" dangerouslySetInnerHTML={{ __html: description }} />
@@ -233,7 +252,7 @@ export default async function ProductPage({ params }: PageProps<"/[locale]/shop/
                       )}
                     </div>
                     <div>
-                      <h2>{t.pdp.specs}</h2>
+                      <h2>{fmt(t.pdp.specsOf, { name })}</h2>
                       <dl className="pdp-specs">
                         {specs.map(([label, value]) => (
                           <div key={label}>

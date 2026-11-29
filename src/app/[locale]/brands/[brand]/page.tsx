@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { routeParams } from "@/lib/seo";
+import { absoluteUrl, breadcrumbList, itemListJsonLd, routeParams } from "@/lib/seo";
+import { productName } from "@/lib/format";
 import { localePath } from "@/i18n";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import { getTexts } from "@/lib/site-texts";
 import { getPricesOrNull, getProducts } from "@/lib/server-api";
 import { getSeoEntry, priceVars } from "@/lib/seo-data";
 import { seoMetadata } from "@/lib/seo-page";
-import { EntryFaq, EntryHeadCode, entryH1, EntryIntro } from "@/components/seo-blocks";
+import { EntryFaq, EntryHeadCode, entryH1, EntryIntro, JsonLd } from "@/components/seo-blocks";
 
 // A brand's own page: every piece that brand makes. /en/brands/btc, /ar/brands/btc.
 // Built on the first visit and cached like every public page (TEC-02): without this list the page
@@ -40,6 +41,18 @@ export default async function BrandPage({ params }: PageProps<"/[locale]/brands/
 
   return (
     <div className="page buy-page">
+      {/* Brand, its trail and its pieces (PG-10). */}
+      <JsonLd
+        data={[
+          { "@context": "https://schema.org", "@type": "Brand", name, url: absoluteUrl(locale, `/brands/${brand}`) },
+          breadcrumbList([
+            { name: t.pdp.home, path: "/", locale },
+            { name: t.brands.title, path: "/brands", locale },
+            { name: entry?.breadcrumbLabel?.[locale] || name, path: `/brands/${brand}`, locale },
+          ]),
+          itemListJsonLd(locale, products.map((p) => ({ name: productName(p, locale), path: `/shop/${p.slug}` }))),
+        ]}
+      />
       <SiteHeader />
       <div className="band-off">
         <div className="wrap">

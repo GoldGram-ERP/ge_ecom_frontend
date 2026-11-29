@@ -175,8 +175,8 @@ export function ShopGrid({
                 <Link className="pc-link" href={localePath(locale, `/shop/${p.slug}`)} onClick={() => list && selectItem(p, list, index)}>
                   {photo ? (
                     <div className="pc-frame">
-                      {/* The name follows as text, so the picture adds nothing for a screen reader. The first row is in view on arrival. */}
-                      <Image className="pc-photo" src={productImage(p, photo)} alt="" width={328} height={328} sizes="(max-width: 900px) 45vw, 280px" loading={index < 3 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : undefined} />
+                      {/* Alt is the name (MED-01). The first row is in view on arrival. */}
+                      <Image className="pc-photo" src={productImage(p, photo)} alt={productName(p, locale)} width={328} height={328} sizes="(max-width: 900px) 45vw, 280px" loading={index < 3 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : undefined} />
                     </div>
                   ) : (
                     <div className="niche">
