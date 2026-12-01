@@ -8,10 +8,18 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "goldgram-ecom-frontend" }],
   "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "8fda89d4a82442c59f05797efeac34d1" }],
-  "durable_objects": { "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+      { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] },
+    { "tag": "v2", "new_sqlite_classes": ["DOShardedTagCache"] }
+  ],
   "images": { "binding": "IMAGES" },
-  // Same backend as on Vercel (API_URL). PROXY_SHARED_SECRET is a Worker secret (wrangler secret put), never here.
+  // Same backend as on Vercel (API_URL). PROXY_SHARED_SECRET and REVALIDATE_SECRET are Worker secrets (wrangler secret put), never here.
   "vars": { "API_URL": "https://backend.goldgram.eg" },
   // Production hosts: zone routes. They take effect when the goldgram.eg / www records are proxied (orange cloud);
   // www redirects to the bare domain in src/proxy.ts. Rollback = grey cloud again (Vercel answers directly).
