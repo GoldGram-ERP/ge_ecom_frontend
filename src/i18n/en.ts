@@ -584,6 +584,8 @@ export const en = {
     seeOrders: "See your orders",
     accountOffer: "Keep this order in an account: follow its status and send a top-up from one page. Your details are already filled in; you only choose a password.",
     accountCreate: "Create an account with {email}",
+    accountSignInOffer: "You already have an account with this email. Sign in and this order is added to your orders, so you can follow its status there.",
+    accountSignIn: "Sign in as {email}",
     confirmTitle: "Confirm your payment",
     confirmHint: "After you transfer, write the reference number of the transfer, attach its screenshot and press send.",
     confirmSend: "Send reference and screenshot",

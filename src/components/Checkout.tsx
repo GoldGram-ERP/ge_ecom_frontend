@@ -136,6 +136,7 @@ export function Checkout({
     paymentDeadline?: string | null;
     payment: PaymentMethod;
     guestToken?: string;
+    accountExists?: boolean;
     email: string;
     phone: string;
     firstName: string;
@@ -377,6 +378,7 @@ export function Checkout({
         paymentDeadline: order.paymentDeadline,
         payment,
         guestToken: order.guestToken,
+        accountExists: order.accountExists,
         email: body.customer.email,
         phone: body.customer.phone ?? "",
         firstName: body.customer.firstName,
@@ -609,8 +611,17 @@ export function Checkout({
                 )}
               </div>
 
-              {/* A guest's order can join an account made with the same email (claimed by the token kept in this tab). */}
-              {done.guestToken && paymentSent && (
+              {/* A guest's order joins the account with the same email (claimed by the token kept in this tab):
+                  signing in when that account already exists, creating it otherwise. */}
+              {done.guestToken && paymentSent && done.accountExists && (
+                <div className="done-offer">
+                  <p>{t.checkout.accountSignInOffer}</p>
+                  <Link className="done-link" href={href(`/sign-in?${new URLSearchParams({ email: done.email })}`)}>
+                    {fmt(t.checkout.accountSignIn, { email: done.email })}
+                  </Link>
+                </div>
+              )}
+              {done.guestToken && paymentSent && !done.accountExists && (
                 <div className="done-offer">
                   <p>{t.checkout.accountOffer}</p>
                   <Link className="done-link" href={href(`/sign-up?${new URLSearchParams({ email: done.email, firstName: done.firstName, lastName: done.lastName, ...(done.phone ? { mobile: done.phone } : {}) })}`)}>
