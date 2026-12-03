@@ -82,11 +82,12 @@ function EmailField({ value, onChange }: { value: string; onChange: (value: stri
   );
 }
 
-export function SignInForm({ toCheckout = false }: { toCheckout?: boolean }) {
+/** `initialEmail` arrives filled in when a guest's order was placed with this account's email. */
+export function SignInForm({ toCheckout = false, initialEmail = "" }: { toCheckout?: boolean; initialEmail?: string }) {
   const { t, href } = useI18n();
   const { refresh } = useSession();
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,7 +101,10 @@ export function SignInForm({ toCheckout = false }: { toCheckout?: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      await api("/auth/login", { body: { email: email.trim().toLowerCase(), password } });
+      // The guest order placed from this tab joins the account (the server checks the email matches).
+      const claimToken = sessionStorage.getItem(CLAIM_KEY) ?? undefined;
+      await api("/auth/login", { body: { email: email.trim().toLowerCase(), password, claimToken } });
+      sessionStorage.removeItem(CLAIM_KEY);
       trackEvent("login", { method: "email" });
       await refresh();
       router.push(href(toCheckout ? "/checkout" : "/account"));

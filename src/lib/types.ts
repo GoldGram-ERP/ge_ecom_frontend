@@ -165,6 +165,8 @@ export interface PlacedOrder {
   paymentDeadline?: string | null;
   /** Only for a guest's order: proves it is theirs (transfer picture, claiming it with a new account). */
   guestToken?: string;
+  /** Only for a guest's order: an account already uses its email, so the guest signs in to claim it. */
+  accountExists?: boolean;
   /** The GA4 place_order values from the order record (only in the create answer). */
   tracking?: import("./analytics").OrderTracking;
 }

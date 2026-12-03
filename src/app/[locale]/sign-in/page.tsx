@@ -21,10 +21,13 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
   if (!hasLocale(locale)) notFound();
   const t = await getTexts(locale);
   // Set when checkout sent the visitor here: go back there afterwards.
-  const toCheckout = (await searchParams).next === "checkout";
+  const query = await searchParams;
+  const toCheckout = query.next === "checkout";
+  // A guest's order placed with an existing account's email sends that email.
+  const email = typeof query.email === "string" ? query.email.slice(0, 254) : "";
   return (
     <AuthShell locale={locale} t={t} title={t.auth.signInTitle} sub={t.auth.signInSub} steps={t.auth.next.slice(1)}>
-      <SignInForm toCheckout={toCheckout} />
+      <SignInForm toCheckout={toCheckout} initialEmail={email} />
     </AuthShell>
   );
 }
