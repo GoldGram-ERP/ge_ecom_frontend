@@ -126,3 +126,47 @@ describe("plain http (TEC-03)", () => {
     expect((await call("/en", { host: "localhost:3100", "x-forwarded-proto": "http" })).status).not.toBe(308);
   });
 });
+
+describe("the dashboard's redirect rules on Cloudflare Workers", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  // A fresh copy of the module: a new isolate that has never loaded the rules.
+  const freshProxy = async () => {
+    vi.resetModules();
+    return (await import("./proxy")).proxy;
+  };
+  const rulesResponse = () => new Response(JSON.stringify([{ from: "/old", to: "/new", type: 301 }]), { status: 200 });
+
+  it("never makes a request wait on another request's fetch (Workers kills it with a 500)", async () => {
+    const pending: Array<(r: Response) => void> = [];
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => pending.push(resolve)));
+    const fresh = await freshProxy();
+    const event = { waitUntil: vi.fn() } as unknown as NextFetchEvent;
+    const a = fresh(new NextRequest("http://localhost/old"), event);
+    const b = fresh(new NextRequest("http://localhost/gold-bars"), event);
+    await vi.waitFor(() => expect(pending).toHaveLength(2)); // one fetch per request, none shared
+    pending.forEach((resolve) => resolve(rulesResponse()));
+    expect((await a).headers.get("location")).toBe("http://localhost/new");
+    expect((await b).headers.get("x-middleware-rewrite")).toContain("/ar/gold-bars");
+  });
+
+  it("refreshes in the background through waitUntil, once a minute", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", async () => (calls++, rulesResponse()));
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const fresh = await freshProxy();
+    const waitUntil = vi.fn();
+    const event = { waitUntil } as unknown as NextFetchEvent;
+    await fresh(new NextRequest("http://localhost/gold-bars"), event);
+    expect(calls).toBe(1);
+    vi.setSystemTime(Date.now() + 61_000);
+    await fresh(new NextRequest("http://localhost/gold-bars"), event);
+    await fresh(new NextRequest("http://localhost/gold-bars"), event);
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0][0];
+    expect(calls).toBe(2);
+  });
+});

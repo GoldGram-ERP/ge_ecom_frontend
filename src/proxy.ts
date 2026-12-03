@@ -10,31 +10,30 @@ import { applyRedirect, canonicalQuery, isSiteQuery, localeSegment, PRIVATE, typ
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 // The dashboard's redirect rules (DSH-12), kept for a minute so a page view never waits on them.
-// shortcut: per-server memory, so a new rule takes up to a minute to apply; fine for slug changes.
+// shortcut: per-isolate memory, so a new rule takes about a minute to apply; fine for slug changes.
+// Never share a pending fetch between requests: on Workers a request that awaits another request's
+// I/O is killed with a fast 500 (seen on goldgram.eg 2026-12-03, "Error in routingHandler").
 let rules: RedirectRule[] = [];
 let rulesAt = 0;
-let loading: Promise<void> | null = null;
 const RULES_TTL = 60_000;
 
-function loadRules(): Promise<void> {
-  loading ??= fetch(`${API_URL}/api/seo/redirects`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(1500) })
-    .then(async (response) => {
-      if (response.ok) rules = ((await response.json()) as RedirectRule[]).filter((r) => r && typeof r.from === "string");
-      else if (response.status === 404) rules = []; // backend without the redirect manager yet
-    })
-    .catch(() => {}) // backend down: keep the last rules
-    .finally(() => {
-      rulesAt = Date.now();
-      loading = null;
-    });
-  return loading;
+async function fetchRules(): Promise<void> {
+  try {
+    const response = await fetch(`${API_URL}/api/seo/redirects`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(1500) });
+    if (response.ok) rules = ((await response.json()) as RedirectRule[]).filter((r) => r && typeof r.from === "string");
+    else if (response.status === 404) rules = []; // backend without the redirect manager yet
+  } catch {
+    // backend down: keep the last rules
+  }
+  rulesAt = Date.now();
 }
 
-async function currentRules(): Promise<RedirectRule[]> {
-  if (Date.now() - rulesAt > RULES_TTL) {
-    // The first request waits for the list; later ones refresh it in the background.
-    if (rulesAt === 0) await loadRules();
-    else void loadRules();
+async function currentRules(event: NextFetchEvent): Promise<RedirectRule[]> {
+  // A fresh isolate: each request waits for its own copy of the list.
+  if (rulesAt === 0) await fetchRules();
+  else if (Date.now() - rulesAt > RULES_TTL) {
+    rulesAt = Date.now(); // one background refresh per minute, kept alive by the runtime
+    event.waitUntil(fetchRules());
   }
   return rules;
 }
@@ -123,7 +122,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const isEn = pathname === "/en" || pathname.startsWith("/en/");
 
   // Redirect rules from the dashboard, before rendering, in one hop; 410 for pages gone for good.
-  const hit = applyRedirect(await currentRules(), pathname, search);
+  const hit = applyRedirect(await currentRules(event), pathname, search);
   if (hit) {
     // Fire-and-forget hit counter (throttled by the backend); never delays the answer.
     event.waitUntil(
